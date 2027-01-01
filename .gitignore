@@ -1,0 +1,17 @@
+# Godot 4 generated cache
+.godot/
+
+# Private Android signing keys & secrets (NEVER commit!)
+*.jks
+*.keystore
+*.pk8
+*.pem
+signing.env
+signing_local.properties
+
+# Temporary test artifacts
+.test_*
+.smoke_*
+
+# Build outputs (reproducible via tools/build_android.ps1; distributed via GitHub Releases)
+builds/
