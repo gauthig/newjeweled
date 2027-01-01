@@ -1,0 +1,127 @@
+name: Release Pipeline
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.91)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+
+jobs:
+  build-and-release:
+    name: Build & Publish Android Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Godot ${{ env.GODOT_VERSION }} binary & Android export templates
+        id: cache-godot-android
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-android-${{ env.GODOT_VERSION }}-v1
+
+      - name: Install Godot binary & Android export templates
+        if: steps.cache-godot-android.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/godot-bin "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fL --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -o /tmp/godot.zip -d ~/.cache/godot-bin
+          chmod +x ~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          rm -f /tmp/godot.zip
+          curl -fL --retry 3 -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -j -o /tmp/templates.tpz 'templates/android_*' 'templates/version.txt' -d "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          rm -f /tmp/templates.tpz
+
+      - name: Run All Automated Tests
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          "$GODOT" --headless --path . --import --quit
+          "$GODOT" --headless --path . --script res://tests/run_tests.gd
+          "$GODOT" --headless --path . --script res://tests/ui_smoke_test.gd
+
+      - name: Prepare Android SDK & Godot Export Settings
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+          mkdir -p ~/.android ~/.config/godot builds
+          keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 1000 \
+            -dname "CN=Android Debug,O=CI,C=US"
+          cat > ~/.config/godot/editor_settings-4.8.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_SDK}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Export Debug APK
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          TAG="${{ steps.meta.outputs.tag }}"
+          "$GODOT" --headless --path . --export-debug "Android Debug" "$PWD/builds/JewelCascade-${TAG}-debug.apk"
+
+      - name: Export Signed Release APK (when release keystore secrets are configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/release.jks
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.android/release.jks"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEY_ALIAS"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASS"
+            GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+            TAG="${{ steps.meta.outputs.tag }}"
+            "$GODOT" --headless --path . --export-release "Android Release" "$PWD/builds/JewelCascade-${TAG}-release.apk"
+            "${ANDROID_SDK}/build-tools/36.1.0/apksigner" verify --verbose "$PWD/builds/JewelCascade-${TAG}-release.apk"
+            rm -f ~/.android/release.jks
+          else
+            echo "Release keystore GitHub secrets not configured; publishing Debug APK only (signed Release APK can be built locally with tools/build_android.ps1 and uploaded via gh release upload)."
+          fi
+
+      - name: Publish or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ASSETS=(builds/JewelCascade-${TAG}-*.apk)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "Jewel Cascade ${TAG}" --generate-notes
+          fi

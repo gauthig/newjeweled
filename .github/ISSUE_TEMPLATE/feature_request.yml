@@ -1,0 +1,27 @@
+name: Feature Request
+description: Propose a new gameplay feature, visual enhancement, UI improvement, or optimization.
+title: "[Feature]: "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every feature change to Jewel Cascade must start with a tracked issue labeled `feature`.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Feature Summary
+      description: Describe what you want to add or improve and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: What does "done" look like? Include Fold8 closed/unfolded and offline considerations.
+      placeholder: |
+        - [ ] Works cleanly on closed Fold8 (1248x1972)
+        - [ ] Preserves 100% offline operation (no INTERNET permission)
+        - [ ] Covered by automated tests
+    validations:
+      required: true
