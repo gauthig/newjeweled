@@ -1,0 +1,181 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  GODOT_TEMPLATE_DIR: "4.8.stable"
+
+jobs:
+  repo-hygiene:
+    name: Repo Hygiene & Policy Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no signing keys or private secrets in repo
+        run: |
+          FOUND=$(find . -maxdepth 5 \( -name "*.jks" -o -name "*.keystore" -o -name "*.pk8" -o -name "*.pem" \) -not -path "./.git/*")
+          if [ -n "$FOUND" ]; then
+            echo "::error::Private keystore/secret files found in repository: $FOUND"
+            exit 1
+          fi
+          echo "PASS: No private keys or keystores tracked."
+
+      - name: Verify 100% offline permission policy in export_presets.cfg
+        run: |
+          if grep -E "permissions/internet=true|permissions/access_network_state=true|permissions/access_wifi_state=true" export_presets.cfg; then
+            echo "::error::Network permissions are forbidden! Jewel Cascade must remain 100% offline."
+            exit 1
+          fi
+          grep -q "permissions/internet=false" export_presets.cfg
+          echo "PASS: Zero network permissions configured."
+
+      - name: Verify PR links an Issue (Closes/Fixes/Resolves #N)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! echo "$PR_BODY" | grep -Eqi "(closes|fixes|resolves)[[:space:]]+#[0-9]+"; then
+            echo "::error::Pull Request must reference its tracked issue (e.g., 'Closes #12')."
+            exit 1
+          fi
+          echo "PASS: PR links a tracked issue."
+
+  godot-tests:
+    name: Godot Automated Test Suites
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot ${{ env.GODOT_VERSION }} Linux binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot-bin
+          key: godot-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} headless binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/godot-bin
+          curl -fL --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -o /tmp/godot.zip -d ~/.cache/godot-bin
+          chmod +x ~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          rm -f /tmp/godot.zip
+
+      - name: Import Godot project resources
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          "$GODOT" --version
+          "$GODOT" --headless --path . --import --quit
+
+      - name: Run Core Match-3 Unit Tests (run_tests.gd)
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          "$GODOT" --headless --path . --script res://tests/run_tests.gd
+
+      - name: Run UI & Galaxy Z Fold8 Layout Smoke Tests (ui_smoke_test.gd)
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          "$GODOT" --headless --path . --script res://tests/ui_smoke_test.gd
+
+  android-debug-build:
+    name: Android Debug APK Build & Permission Audit
+    runs-on: ubuntu-latest
+    needs: [repo-hygiene, godot-tests]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Godot ${{ env.GODOT_VERSION }} binary & Android export templates
+        id: cache-godot-android
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-android-${{ env.GODOT_VERSION }}-v1
+
+      - name: Install Godot binary & Android export templates
+        if: steps.cache-godot-android.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.cache/godot-bin "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          if [ ! -f ~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64 ]; then
+            curl -fL --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+            unzip -o /tmp/godot.zip -d ~/.cache/godot-bin
+            chmod +x ~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+            rm -f /tmp/godot.zip
+          fi
+          curl -fL --retry 3 -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -j -o /tmp/templates.tpz 'templates/android_*' 'templates/version.txt' -d "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          rm -f /tmp/templates.tpz
+
+      - name: Ensure Android SDK build-tools 36.1.0 & platform 36
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMGR="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" "platform-tools" "build-tools;36.1.0" "platforms;android-36"
+
+      - name: Configure Godot Android editor settings & ephemeral debug keystore
+        run: |
+          mkdir -p ~/.android ~/.config/godot builds
+          keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 1000 \
+            -dname "CN=Android Debug,O=CI,C=US"
+          cat > ~/.config/godot/editor_settings-4.8.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_SDK}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Export Android Debug APK
+        run: |
+          GODOT=~/.cache/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          "$GODOT" --headless --path . --import --quit
+          "$GODOT" --headless --path . --export-debug "Android Debug" "$PWD/builds/JewelCascade-debug.apk"
+          ls -lh builds/JewelCascade-debug.apk
+
+      - name: Audit APK signature & enforce zero network permissions
+        run: |
+          AAPT2="${ANDROID_SDK}/build-tools/36.1.0/aapt2"
+          APKSIGNER="${ANDROID_SDK}/build-tools/36.1.0/apksigner"
+          "$APKSIGNER" verify --verbose builds/JewelCascade-debug.apk
+          PERMS=$("$AAPT2" dump permissions builds/JewelCascade-debug.apk)
+          echo "$PERMS"
+          if echo "$PERMS" | grep -qiE "INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE"; then
+            echo "::error::APK requested forbidden network permission!"
+            exit 1
+          fi
+          echo "PASS: APK verified offline-only."
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JewelCascade-debug-apk
+          path: builds/JewelCascade-debug.apk
+          retention-days: 14
