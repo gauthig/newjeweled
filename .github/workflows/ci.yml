@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Verify no signing keys or private secrets in repo
         run: |
@@ -56,11 +56,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Cache Godot ${{ env.GODOT_VERSION }} Linux binary
         id: cache-godot
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/godot-bin
           key: godot-linux-${{ env.GODOT_VERSION }}
@@ -96,17 +96,17 @@ jobs:
     needs: [repo-hygiene, godot-tests]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Cache Godot ${{ env.GODOT_VERSION }} binary & Android export templates
         id: cache-godot-android
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/godot-bin
@@ -174,7 +174,7 @@ jobs:
           echo "PASS: APK verified offline-only."
 
       - name: Upload Debug APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: JewelCascade-debug-apk
           path: builds/JewelCascade-debug.apk
