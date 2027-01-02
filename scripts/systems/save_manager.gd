@@ -1,6 +1,7 @@
 extends Node
 
-## Versioned local offline persistence manager with atomic write + backup recovery.
+## Versioned local offline persistence manager with backup recovery. Before each write the
+## current file is copied to the backup; the write itself is not atomic.
 ## Stores active game session, high scores, lifetime statistics, challenge progress,
 ## tutorial state, and user settings strictly in local app storage (user://).
 
@@ -148,7 +149,7 @@ func save_all(custom_path: String = "") -> bool:
 	var bak := (custom_path + ".bak") if custom_path != "" else backup_path
 	data["version"] = SAVE_VERSION
 
-	# Copy existing valid file to backup first
+	# Copy the existing non-empty file to the backup first (contents are not validated)
 	if FileAccess.file_exists(path):
 		var old_txt := FileAccess.get_file_as_string(path)
 		if not old_txt.is_empty():

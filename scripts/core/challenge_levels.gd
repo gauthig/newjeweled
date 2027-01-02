@@ -1,8 +1,7 @@
 class_name ChallengeLevels
 extends RefCounted
 
-## 35 handcrafted, progressively challenging and mathematically achievable
-## Challenge Mode levels with diverse objectives (Target Score, Clear Jewel Colors,
+## 35 handcrafted, progressively harder Challenge Mode levels with diverse objectives (Target Score, Clear Jewel Colors,
 ## Create Special Jewels, and Combined Multi-Objectives).
 
 const TOTAL_LEVELS := 35

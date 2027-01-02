@@ -1,0 +1,4 @@
+# gdlint configuration (gdtoolkit). UI layout code builds controls procedurally, so
+# line and function length are relaxed from the defaults.
+max-line-length: 220
+max-file-lines: 1200

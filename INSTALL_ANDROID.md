@@ -4,10 +4,15 @@
 
 ## APK Artifacts
 
+Download the APKs from the [latest release](https://github.com/gauthig/newjeweled/releases/latest)
+(release asset names include the version, for example `JewelCascade-v0.90-release.apk`), or
+build them yourself with `tools/build_android.ps1`, which writes to `builds/`. The commands
+below use the local build names.
+
 - **Recommended for your Galaxy Z Fold8 (ARM64 signed release):**
-  `c:\GitHub\newjeweled\builds\JewelCascade-release.apk`
+  `builds\JewelCascade-release.apk`
 - **Development / Emulator Debug APK (ARM64 + x86_64):**
-  `c:\GitHub\newjeweled\builds\JewelCascade-debug.apk`
+  `builds\JewelCascade-debug.apk`
 
 > Always install the **Release APK** (`JewelCascade-release.apk`) for daily play. It is signed with your dedicated stable personal signing key so future updates install cleanly over older versions without losing any saved games, high scores, or Challenge progress.
 
@@ -54,7 +59,7 @@ You should see your Galaxy Z Fold8 listed with status `device` (for example, `R3
 ### 4. Install the Signed Release APK
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb install "c:\GitHub\newjeweled\builds\JewelCascade-release.apk"
+& $adb install "builds\JewelCascade-release.apk"
 ```
 
 Wait for `Success`.
@@ -72,7 +77,7 @@ When you build a newer version signed with the **same release keystore** (`%USER
 
 ```powershell
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r "c:\GitHub\newjeweled\builds\JewelCascade-release.apk"
+& $adb install -r "builds\JewelCascade-release.apk"
 ```
 
 Because the package ID (`com.jewelcascade.game`) and signing key match, Android preserves 100% of your local save file (`jewel_cascade_save.json`), high scores, statistics, settings, and Challenge progress.
@@ -86,7 +91,7 @@ Because the package ID (`com.jewelcascade.game`) and signing key match, Android 
 If you prefer installing directly on the phone without ADB:
 
 ### 1. Transfer the APK to Your Galaxy Z Fold8
-- Connect via USB (MTP / File Transfer) and copy `c:\GitHub\newjeweled\builds\JewelCascade-release.apk` into your phone's `Download` folder, **or** transfer it via Samsung Quick Share / local storage.
+- Connect via USB (MTP / File Transfer) and copy `builds\JewelCascade-release.apk` into your phone's `Download` folder, **or** transfer it via Samsung Quick Share / local storage.
 
 ### 2. Locate the APK in Samsung My Files
 1. Open the **My Files** app on your Galaxy Z Fold8.

@@ -5,6 +5,9 @@ extends RefCounted
 ## Handles board generation, swap validation, special jewel creation & activation,
 ## special+special combos, chain reactions, gravity, refill, dead-board detection,
 ## and score-preserving reshuffling. Zero UI dependencies.
+##
+## Cells are addressed as Vector2i(column, row), so the grid is indexed grid[pos.y][pos.x].
+## Row 0 is the top; gravity moves gems toward row GRID_SIZE - 1.
 
 const GRID_SIZE := 8
 
@@ -85,8 +88,9 @@ func _would_create_initial_match(c: int, r: int, col: int) -> bool:
 	return false
 
 func _force_valid_move_without_match() -> void:
-	# Create a guaranteed horizontal swap pattern at row 0: [A, B, A, A] -> swap (1,0) and (2,0) if needed
-	# Specifically: (0,0)=A, (1,0)=A, (2,0)=B, (3,0)=A -> swap (2,0)&(3,0) makes A,A,A!
+	# Last resort when 100 random boards had no legal move. Row 0 becomes A A B A, so
+	# swapping columns 2 and 3 makes three A's. Row 1 is recolored where needed so that it
+	# does not share a color with the gem above it.
 	var a := 0
 	var b := 1
 	var c := 2
@@ -94,7 +98,6 @@ func _force_valid_move_without_match() -> void:
 	grid[0][1] = _alloc_gem(a)
 	grid[0][2] = _alloc_gem(b)
 	grid[0][3] = _alloc_gem(a)
-	# Ensure row 1 and 2 beneath don't accidentally form vertical 3-in-a-row
 	if grid[1][0].color == a: grid[1][0].color = c
 	if grid[1][1].color == a: grid[1][1].color = c
 	if grid[1][2].color == b: grid[1][2].color = c
@@ -118,6 +121,8 @@ func can_swap(a: Vector2i, b: Vector2i) -> bool:
 ## Attempts to swap two adjacent cells and resolves ALL resulting matches,
 ## special activations, combos, cascades, and dead-board reshuffles.
 ## Returns a detailed result dictionary driving visuals, scoring, and objectives.
+## On rejection the result is {"valid": false, "reason": ...} and the grid is unchanged.
+## On success "steps" lists each cascade in order, for the view to replay.
 func try_swap(
 	a: Vector2i,
 	b: Vector2i,
@@ -285,7 +290,7 @@ func _resolve_direct_special_swap(a: Vector2i, b: Vector2i, level: int, mode: in
 			"targets": targets,
 			"color": target_color,
 		})
-	# Case 3: Nova + Any Special (Flame / Lightning / Nova) -> Cataclysmic 5x5 + Full Cross
+	# Case 3: Nova + Flame / Lightning / Nova -> 5x5 area plus a 3-wide cross
 	elif s1 == GemTypes.SpecialType.NOVA or s2 == GemTypes.SpecialType.NOVA:
 		var blast := _collect_area_cells(b, 2)
 		blast.append_array(_collect_cross_cells(b, 1))
@@ -406,7 +411,7 @@ func _expand_special_chains(
 			GemTypes.SpecialType.LIGHTNING:
 				targets = _collect_cross_cells(pos, 0) # Full row + column
 			GemTypes.SpecialType.NOVA:
-				targets = _collect_area_cells(pos, 2) # 5x5 + cross!
+				targets = _collect_area_cells(pos, 2) # 5x5, plus a 1-wide cross below
 				for p in _collect_cross_cells(pos, 0):
 					if not targets.has(p):
 						targets.append(p)
@@ -538,6 +543,8 @@ func _collect_area_cells(center: Vector2i, radius: int) -> Array[Vector2i]:
 				cells.append(p)
 	return cells
 
+## Cells in the full row(s) and column(s) through center. half_width 0 is a single row and
+## column; 1 widens both to three.
 func _collect_cross_cells(center: Vector2i, half_width: int) -> Array[Vector2i]:
 	var seen: Dictionary = {}
 	var cells: Array[Vector2i] = []
@@ -581,8 +588,10 @@ func _accumulate_cleared_colors(target: Dictionary, cleared_cells: Array) -> voi
 		if col >= 0:
 			target[col] = int(target.get(col, 0)) + 1
 
-## Reshuffles the board when no valid moves remain, preserving existing special jewels
-## and guaranteeing ZERO automatic matches + AT LEAST 1 valid move.
+## Reshuffles the board when no valid moves remain. Up to 60 shuffles of the existing gems
+## are tried, keeping the first with no automatic match and at least one valid move. If all
+## fail, a fresh board is generated and up to 6 special jewels are re-applied at random
+## cells; that fallback does not re-check for matches.
 func reshuffle_board() -> void:
 	var pool: Array[GemData] = []
 	for r in range(GRID_SIZE):

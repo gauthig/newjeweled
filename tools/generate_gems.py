@@ -1,8 +1,9 @@
 """
-Jewel Cascade - Ultra-Polished 3D-Faceted Gemstone & FX Asset Generator
-Generates original, commercial-grade, 4x supersampled faceted gemstone PNGs
-with crisp dark-and-light crystalline facets, realistic internal pavilion fire,
-glass table reflection streaks, specular glints, and clean alpha transparency.
+Jewel Cascade - Gemstone Sprite Generator
+Renders the gem PNGs in assets/images/gems/ (faceted shading, specular glints, clean
+alpha) at 512px and downsamples to 256px. Requires NumPy and Pillow.
+
+The sprites in assets/images/fx/ are not produced by this script.
 """
 import math
 import os

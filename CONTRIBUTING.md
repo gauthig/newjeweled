@@ -34,6 +34,15 @@ gh issue create --title "[Feature]: Describe the feature" --label "feature" --bo
   & $godot --headless --path . --script res://tests/run_tests.gd
   & $godot --headless --path . --script res://tests/ui_smoke_test.gd
   ```
+- CI also checks GDScript syntax and reports style findings. To run the same checks locally:
+  ```powershell
+  pip install -r tools/requirements-lint.txt
+  gdparse scripts tests
+  gdlint scripts tests
+  gdformat --check scripts tests
+  ```
+- Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+- Add user-visible changes to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md).
 - Commit with a clear message referencing the issue (`Fix #12: ...`) and push your branch.
 
 ### 4. Open a Pull Request
@@ -44,7 +53,7 @@ gh pr create --base main --title "Fix #<N>: Short summary" --body "Closes #<N>..
 ```
 
 ### 5. Pass the Full CI Pipeline
-GitHub Actions automatically runs three required checks on every PR:
+GitHub Actions automatically runs three required checks on every PR (the `Lint` and `Security` workflows also run):
 1. **`Repo Hygiene & Policy Checks`** — Verifies no signing keys/secrets are tracked, `export_presets.cfg` forbids all network permissions (`100% offline`), and the PR links a tracked issue (`Closes #N`).
 2. **`Godot Automated Test Suites`** — Runs Godot 4.8 headless import, all 352 core engine unit tests, and all 31 Fold8 UI/layout smoke tests.
 3. **`Android Debug APK Build & Permission Audit`** — Compiles `JewelCascade-debug.apk`, verifies APK signing, audits `aapt2 dump permissions` for zero network permissions, and uploads the build artifact.

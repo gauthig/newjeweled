@@ -22,6 +22,7 @@ func is_special() -> bool:
 func is_rainbow() -> bool:
 	return special == GemTypes.SpecialType.RAINBOW
 
+## Save-file form. Keys are short because all 64 cells are written after every move.
 func to_dict() -> Dictionary:
 	return {
 		"id": id,

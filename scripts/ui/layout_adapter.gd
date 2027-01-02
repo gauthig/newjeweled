@@ -53,7 +53,7 @@ static func compute_game_layout(viewport: Viewport, override_size: Vector2 = Vec
 	m.safe_rect = compute_safe_rect(viewport, m.viewport_size)
 
 	var aspect := m.safe_rect.size.x / maxf(m.safe_rect.size.y, 1.0)
-	# Closed Fold8 cover display is ~0.633 (1248/1972). Unfolded inner display is >= 0.78!
+	# Closed Fold8 cover display is ~0.633 (1248/1972). Anything >= 0.76 is treated as unfolded.
 	m.is_unfolded = aspect >= 0.76
 
 	var sr := m.safe_rect
