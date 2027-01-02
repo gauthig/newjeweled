@@ -48,21 +48,21 @@ Run both headless test suites from PowerShell:
 $godot = "$env:LOCALAPPDATA\Godot\4.8-stable\Godot_v4.8-stable_win64_console.exe"
 
 # 1. Core match-3 engine, specials, cascades, dead-board, save/load, 35 challenge levels (352 checks)
-& $godot --headless --path c:\GitHub\newjeweled --script res://tests/run_tests.gd
+& $godot --headless --path . --script res://tests/run_tests.gd
 
 # 2. Full UI scene boot, all 5 modes, Closed (1248x1972) & Unfolded (1856x2160) Fold8 layouts (31 checks)
-& $godot --headless --path c:\GitHub\newjeweled --script res://tests/ui_smoke_test.gd
+& $godot --headless --path . --script res://tests/ui_smoke_test.gd
 ```
 
 ---
 
 ## 4. Regenerating Original Artwork & Audio Assets (Optional)
 
-All generated textures and audio files are already committed in `assets/`. To regenerate the 3D-faceted gem sprites, FX overlays, or synthesized music/SFX from scratch:
+All textures and audio files are committed in `assets/`. The gem sprites, music and sound effects can be regenerated from scratch (requires NumPy and Pillow; the FX overlays, backgrounds and icons have no generator):
 
 ```powershell
-python c:\GitHub\newjeweled\tools\generate_gems.py
-python c:\GitHub\newjeweled\tools\generate_audio.py
+python tools\generate_gems.py
+python tools\generate_audio.py
 ```
 
 ---
@@ -72,15 +72,15 @@ python c:\GitHub\newjeweled\tools\generate_audio.py
 Use the automated PowerShell build script (runs all tests, exports Debug & Release APKs, verifies the release signature with `apksigner`, and audits requested Android permissions with `aapt2`):
 
 ```powershell
-cd c:\GitHub\newjeweled
+# from the repository root
 .\tools\build_android.ps1
 ```
 
 The script prompts securely for your release keystore password (from `%USERPROFILE%\.android\jewel_cascade_keystore_info.txt`) or reads `$env:JEWEL_CASCADE_KEY_PASS`.
 
 ### Output Locations
-- **Debug APK (`arm64-v8a` + `x86_64`):** `c:\GitHub\newjeweled\builds\JewelCascade-debug.apk`
-- **Signed Release APK (`arm64-v8a`):** `c:\GitHub\newjeweled\builds\JewelCascade-release.apk`
+- **Debug APK (`arm64-v8a` + `x86_64`):** `builds\JewelCascade-debug.apk`
+- **Signed Release APK (`arm64-v8a`):** `builds\JewelCascade-release.apk`
 
 ---
 
@@ -88,9 +88,9 @@ The script prompts securely for your release keystore password (from `%USERPROFI
 
 To ship a new version (e.g. `1.1.0`) to your Galaxy Z Fold8 without losing progress:
 
-1. Increment `version/code` (e.g. `1` → `2`) and `version/name` (e.g. `"1.0.0"` → `"1.1.0"`) in `export_presets.cfg` (both `[preset.0.options]` and `[preset.1.options]`) and `config/version` in `project.godot`.
+1. Increment `version/code` (e.g. `1` → `2`) and `version/name` (e.g. `"1.0.0"` → `"1.1.0"`) in `export_presets.cfg` (both `[preset.0.options]` and `[preset.1.options]`) `config/version` in `project.godot`, and the version label in `scripts/ui/main_menu.gd`.
 2. Run `.\tools\build_android.ps1` using the **same** `jewel_cascade_release.jks` keystore.
 3. Install over your existing app via ADB:
    ```powershell
-   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "c:\GitHub\newjeweled\builds\JewelCascade-release.apk"
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r "builds\JewelCascade-release.apk"
    ```

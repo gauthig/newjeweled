@@ -12,7 +12,8 @@
 - **Android Toolchain:** Android CLI (`1.1.17205650`), OpenJDK 21 (`21.0.8`), Android SDK Platform-Tools (`37.0.3`), Build-Tools (`36.1.0` & `35.0.1`), Platforms (`android-36`, `android-35`), Android Emulator (`37.3.10`)
 - **Asset Generation Pipeline:**
   - Original high-resolution backgrounds and app icon created via AI image generation (`assets/images/app_icon.png`, `bg_classic.png`, `bg_zen.png`, `bg_blitz.png`)
-  - Original 4× supersampled 3D-faceted gemstone sprites (`assets/images/gems/*.png`) and additive glow/sparkle/shockwave FX (`assets/images/fx/*.png`) rendered via Python + NumPy + Pillow (`tools/generate_gems.py`) for mathematically exact facet symmetry, consistent lighting, unique colorblind-friendly silhouettes, and spotless alpha channels
+  - Original 4× supersampled 3D-faceted gemstone sprites (`assets/images/gems/*.png`) rendered via Python + NumPy + Pillow (`tools/generate_gems.py`) for exact facet symmetry, consistent lighting, distinct colorblind-friendly silhouettes, and clean alpha channels
+  - Additive glow/sparkle/shockwave FX (`assets/images/fx/*.png`); their generator is not in the repository
   - Original studio audio library — 3 seamless looping stereo music tracks (`music_classic.wav`, `music_zen.wav`, `music_blitz.wav`) and 21 tactile crystalline SFX (`sfx_*.wav`) synthesized via Python + NumPy (`tools/generate_audio.py`)
 
 ---
@@ -35,8 +36,8 @@ scripts/
 │   │                          # Timed bonus-seconds & active palette progression
 │   └── challenge_levels.gd    # 35 handcrafted Challenge quests + objective evaluator
 ├── systems/                   # Godot Autoload Singletons
-│   ├── save_manager.gd        # Versioned JSON persistence (user://) with atomic
-│   │                          # backup (.bak) & corrupted-file recovery
+│   ├── save_manager.gd        # Versioned JSON persistence (user://) with a
+│   │                          # backup copy (.bak) & corrupted-file recovery
 │   ├── audio_manager.gd       # Independent music/SFX volumes, polyphonic SFX pool,
 │   │                          # seamless WAV looping, Android audio-focus pause/resume
 │   └── haptics_manager.gd     # Android vibration wrapper honoring user settings
@@ -46,8 +47,8 @@ scripts/
     │                          # safe-area layout engine
     ├── gem_visual.gd          # Animated gem node, special overlays, diamond glints,
     │                          # colorblind symbol badges, squash-and-stretch landing
-    ├── fx_layer.gd            # Pooled sparkle bursts, shockwaves, lightning bolts,
-    │                          # rainbow prism beams, floating score popups, camera shake
+    ├── fx_layer.gd            # Sparkle bursts, shockwaves, lightning bolts,
+    │                          # rainbow prism beams, floating score popups, screen shake
     ├── board_view.gd          # Interactive 8x8 touchscreen controller (swipe + tap-swap,
     │                          # input lock during resolution, async step playback)
     ├── main_menu.gd           # Zero-scroll Main Menu (closed & unfolded layouts)
@@ -76,7 +77,7 @@ When a player swaps two tiles, `BoardModel.try_swap()` executes the **entire** m
   - Flame + Lightning / Lightning + Lightning → 3-Row & 3-Column Cross Storm
   - Rainbow + Flame / Lightning / Nova → Converts all gems of that color into that Special and chain-detonates them all
   - Rainbow + Rainbow → Complete 64-gem Board Wipe Supernova
-  - Nova + Special → Cataclysmic 5×5 + 3-wide Cross Storm
+  - Nova + Flame / Lightning / Nova → 5×5 + 3-wide Cross Storm
 
 ### Samsung Galaxy Z Fold8 Responsive Strategy
 - Viewport base resolution matches the closed cover screen: `1248 × 1972` with `stretch/mode="canvas_items"` and `stretch/aspect="expand"`.
@@ -93,6 +94,6 @@ When a player swaps two tiles, `BoardModel.try_swap()` executes the **entire** m
 
 ## 4. Known Issues & Limitations
 
-- **Physical Galaxy Z Fold8 Testing:** No physical Galaxy Z Fold8 was attached via USB during development. Closed cover dimensions (`1248 × 1972`), unfolded aspect adaptation (`1856 × 2160`), and live APK execution were validated via automated Godot tests and an Android 15 x86_64 Emulator configured to the exact Fold8 cover resolution. Physical device verification (real 120Hz OLED feel, physical hinge fold/unfold transition, physical haptic motor tuning, and Samsung One UI camera cutout alignment) should be performed on-device after installation.
+- **Physical device coverage:** Layouts are checked by automated tests and were validated on an Android 15 emulator at the Fold8 cover resolution. The v0.90 release was installed and launched on a physical Galaxy Z Fold8 cover display. Hinge fold/unfold transitions, 120Hz feel, haptic tuning and cutout alignment on hardware are not recorded as verified.
 - **Audio Asset Format:** Music and SFX are packaged as local PCM WAV assets imported by Godot (`assets/audio/`). This guarantees zero external codec dependencies and instantaneous offline playback while keeping the ARM64 release APK compact.
 - **Android 16/17 Sideload Friction:** Because this app is intentionally private and unpublished on Google Play, installing via Samsung My Files triggers Samsung Auto Blocker or Android's unverified-developer confirmation; installing via ADB (`INSTALL_ANDROID.md` Method A) avoids this friction entirely.
