@@ -24,7 +24,7 @@ jobs:
         run: pip install -r tools/requirements-lint.txt
 
       - name: Check syntax (gdparse)
-        run: gdparse scripts tests
+        run: find scripts tests -name '*.gd' -print0 | xargs -0 gdparse
 
       # Style checks report without failing the build until the existing code is clean.
       - name: Style report (gdlint)
