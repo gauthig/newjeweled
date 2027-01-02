@@ -1,0 +1,36 @@
+name: Lint
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gdscript:
+    name: GDScript Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install gdtoolkit
+        run: pip install -r tools/requirements-lint.txt
+
+      - name: Check syntax (gdparse)
+        run: gdparse scripts tests
+
+      # Style checks report without failing the build until the existing code is clean.
+      - name: Style report (gdlint)
+        continue-on-error: true
+        run: gdlint scripts tests
+
+      - name: Format report (gdformat)
+        continue-on-error: true
+        run: gdformat --check scripts tests

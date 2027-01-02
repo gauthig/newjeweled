@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 env:
   GODOT_VERSION: "4.8-stable"
@@ -41,7 +40,8 @@ jobs:
           echo "PASS: Zero network permissions configured."
 
       - name: Verify PR links an Issue (Closes/Fixes/Resolves #N)
-        if: github.event_name == 'pull_request'
+        # Dependabot cannot link a tracked issue, so its pull requests are exempt.
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
