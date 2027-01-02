@@ -5,6 +5,7 @@ extends RefCounted
 ## Supports 3-in-a-row, 4-in-a-row, 5-in-a-row, 6+, L-shapes, T-shapes,
 ## simultaneous matches, and direct Special+Special / Rainbow swaps.
 
+## One connected cluster of matched cells and the special jewel (if any) it forges.
 class MatchGroup extends RefCounted:
 	var color: int = GemTypes.GemColor.NONE
 	var cells: Array[Vector2i] = []
@@ -16,7 +17,9 @@ class MatchGroup extends RefCounted:
 	var special_to_spawn: int = GemTypes.SpecialType.NONE
 	var spawn_cell: Vector2i = Vector2i(-1, -1)
 
-## Finds all connected same-color match groups (3+ horizontal/vertical runs merged on intersection).
+## Finds all connected same-color match groups: cells in 3+ horizontal or vertical runs,
+## merged when orthogonally adjacent. preferred_cells (the swapped pair) choose where a
+## new special jewel appears.
 static func find_matches(grid: Array, preferred_cells: Array[Vector2i] = []) -> Array[MatchGroup]:
 	var size: int = grid.size()
 	if size == 0:

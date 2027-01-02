@@ -3,7 +3,8 @@ extends Node2D
 
 ## High-performance 60-120 FPS visual effects layer for Jewel Cascade.
 ## Renders gem shatter crystal bursts, Flame shockwaves, Lightning cross bolts,
-## Rainbow prism laser beams, Nova supernovas, floating score popups, and camera shake.
+## Rainbow prism laser beams, Nova supernovas, floating score popups, and screen shake
+## (applied to the gem layer).
 
 var _tex_sparkle: Texture2D
 var _tex_glow: Texture2D
@@ -46,7 +47,7 @@ func _process(delta: float) -> void:
 	elif _shake_target != null and _shake_target.position != _base_target_pos:
 		_shake_target.position = _base_target_pos
 
-	# Update pooled sparkle particles
+	# Update sparkle particles; each is freed when its lifetime ends
 	var i := _particles.size() - 1
 	while i >= 0:
 		var p: Dictionary = _particles[i]

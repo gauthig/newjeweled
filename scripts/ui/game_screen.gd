@@ -2,7 +2,7 @@ class_name GameScreen
 extends Control
 
 ## Complete Gameplay Screen supporting all 5 Game Modes (Classic, Timed, Zen, Challenge, Blitz),
-## Closed & Unfolded Samsung Galaxy Z Fold8 responsive layouts, interactive tutorial,
+## Closed & Unfolded Samsung Galaxy Z Fold8 responsive layouts, first-run tutorial card,
 ## pause & completion modals, live audio/haptics, and instant offline auto-save.
 
 signal exit_to_menu
