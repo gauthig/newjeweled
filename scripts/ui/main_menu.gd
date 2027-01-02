@@ -139,7 +139,7 @@ func _build_ui() -> void:
 	grid.add_child(_help_btn)
 
 	_badge_lbl = Label.new()
-	_badge_lbl.text = "100% Offline  •  No Ads  •  v0.90"
+	_badge_lbl.text = "100% Offline  •  No Ads  •  v0.91"
 	_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ThemeBuilder.style_label(_badge_lbl, 24, Color(0.68, 0.74, 0.88, 0.82), 2)
 	_menu_box.add_child(_badge_lbl)

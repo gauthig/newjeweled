@@ -5,6 +5,8 @@ Notable changes to Jewel Cascade. The format follows
 
 ## [Unreleased]
 
+## [0.91] - 2027-01-02
+
 ### Added
 - CI pipeline (repository policy checks, headless Godot tests, Android debug build with
   permission audit), tag-driven release pipeline, and issue and pull request templates.
@@ -22,5 +24,6 @@ Notable changes to Jewel Cascade. The format follows
   modes; Flame, Lightning, Rainbow and Nova special jewels with combos; offline saves;
   accessibility options; closed and unfolded layouts for the Galaxy Z Fold8.
 
-[Unreleased]: https://github.com/gauthig/newjeweled/compare/v0.90...HEAD
+[Unreleased]: https://github.com/gauthig/newjeweled/compare/v0.91...HEAD
+[0.91]: https://github.com/gauthig/newjeweled/compare/v0.90...v0.91
 [0.90]: https://github.com/gauthig/newjeweled/releases/tag/v0.90
